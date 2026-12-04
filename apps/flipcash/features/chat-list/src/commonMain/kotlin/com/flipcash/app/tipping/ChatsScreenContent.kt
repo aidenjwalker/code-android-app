@@ -103,6 +103,10 @@ import com.flipcash.shared.chat.ui.ConversationReference
 import com.flipcash.shared.chat.ui.rememberIsMuted
 import com.getcode.theme.CodeTheme
 import com.getcode.ui.components.TopScrollEdge
+import com.getcode.ui.components.rememberLargeTitleScrollBehavior
+import androidx.compose.material3.TopAppBarScrollBehavior
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import com.flipcash.app.tipping.internal.pastPark
 import com.getcode.ui.components.SwipeAction
 import com.getcode.ui.components.SwipeActionRow
 import com.getcode.ui.components.SwipeRevealGroup
@@ -131,12 +135,15 @@ fun ChatsScreenContent(
     onOpenChat: (ConversationReference) -> Unit,
     onMute: (ConversationReference) -> Unit,
     onArchive: (ConversationReference) -> Unit,
-    topBar: @Composable () -> Unit,
+    // The tab's title bar, handed the large title's scroll behavior (see ChatsTitleBar).
+    topBar: @Composable (TopAppBarScrollBehavior) -> Unit,
     // The leading swipe: Mark as Read or Mark as Unread, whichever the row offers.
     onToggleRead: (ConversationReference) -> Unit = {},
     // Select mode: a long press (with that chat) or Select Chats (with none) starts it.
     onStartSelection: (ChatId?) -> Unit = {},
     onToggleSelection: (ChatId) -> Unit = {},
+    // Select mode's actions, over the foot of the list where the tab bar was.
+    bottomBar: @Composable () -> Unit = {},
 ) {
     val chats = state.chats
     // Item 1 from the first frame, so the chips never flash on. Saveable, so the position (chips
@@ -182,11 +189,26 @@ fun ChatsScreenContent(
 
     val hazeState = rememberHazeState()
 
+    // The large title collapses as the list scrolls into its rows and comes back at the list's rest:
+    // the park (chips hidden), or the top once the chips are on. iOS collapses its Chat title the
+    // same way, from where the list rests.
+    val titleScroll = rememberLargeTitleScrollBehavior(
+        isAtRest = {
+            if (currentState.showsChips) !listState.canScrollBackward else listState.pastPark() <= 0f
+        },
+        // Select mode swaps the title for the selection bar; the list then takes every scroll.
+        canScroll = { !currentState.isSelecting },
+    )
+
     CodeScaffold(
+        // The title bar's nested scroll sits above the list's chip reveal, so the title takes a
+        // scroll into the list first, and the chips only see what the title leaves.
+        modifier = Modifier.nestedScroll(titleScroll.nestedScrollConnection),
         // The list runs the full height and passes under the title bar, where it blurs into the bar
         // (TopScrollEdge) as iOS's soft scroll edge does, rather than being cut off at the bar.
         barPlacement = ScaffoldBarPlacement.Overlay,
-        topBar = topBar,
+        topBar = { topBar(titleScroll) },
+        bottomBar = bottomBar,
     ) { barPadding ->
         val circles = rememberSelectCircles(state.selection)
         Box(modifier = Modifier.fillMaxSize()) {
@@ -208,10 +230,11 @@ fun ChatsScreenContent(
                     // runs the full height and rows scroll under the bar, but at rest the first row
                     // still sits clear of it.
                     top = barPadding.calculateTopPadding(),
-                    // Clears the hoisted tab bar (zero in select mode, which hides it): keeps the
-                    // last row reachable. Both paddings are measured out of `fillParentMaxSize`, so
-                    // the empty states stay centered in the space the two bars leave visible.
-                    bottom = tabBarPadding,
+                    // Clears the hoisted tab bar, or in select mode (which hides it) the actions
+                    // bar in its place: keeps the last row reachable. Both paddings are measured
+                    // out of `fillParentMaxSize`, so the empty states stay centered in the space
+                    // the bars leave visible.
+                    bottom = tabBarPadding + barPadding.calculateBottomPadding(),
                 ),
             ) {
                 item(key = "chips", contentType = "chips") {

@@ -10,12 +10,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material3.Icon
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -23,7 +20,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.flipcash.core.R
-import com.getcode.ui.components.glass.floatingGlass
+import com.getcode.ui.components.FlipcashIcon
+import com.getcode.ui.components.glass.floatingSurface
+import com.getcode.util.resources.icons.CentralIcon
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -209,7 +208,6 @@ internal fun AppNavigationBar(
     visibility: AppNavigationBarVisibility,
     searchMorph: SearchMorph,
     modifier: Modifier = Modifier,
-    hazeState: HazeState? = null,
     // The same gate as Switch Accounts in Advanced Features: beta flags unlocked, or staff.
     canSwitchAccounts: Boolean = false,
 ) {
@@ -291,7 +289,6 @@ internal fun AppNavigationBar(
                                     // Tab bar semantics: swap the current screen (single backstack).
                                     navigator.replaceAll(button.destinationRoute())
                                 },
-                                hazeState = hazeState,
                                 avatar = avatar,
                                 onYouTabLongClick = youTabLongClick(canSwitchAccounts, navigator),
                                 shell = shell,
@@ -310,7 +307,6 @@ internal fun AppNavigationBar(
                             if (chromeShown) {
                                 SearchButton(
                                     modifier = Modifier.fillMaxSize(),
-                                    hazeState = hazeState,
                                     onClick = searchMorph::open,
                                 )
                             }
@@ -547,30 +543,37 @@ private fun rememberReadyProfile(): State<UserProfile?> {
     }.collectAsStateWithLifecycle(initialValue = null)
 }
 
-/** The bar's search button, a glass circle that grows into Search's field (see [SearchMorph]). */
+/**
+ * The bar's search button: a circle on the bar's own tonal surface, beside the pill, that grows
+ * into Search's field (see [SearchMorph]). It draws Central's magnifying glass, as iOS's Chat
+ * toolbar does.
+ */
 @Composable
 private fun SearchButton(
-    hazeState: HazeState?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Box(
         modifier = modifier
-            .floatingGlass(hazeState)
+            .floatingSurface()
             .testTag("nav_search")
-            .clickable(onClick = onClick),
+            .clickable(
+                interactionSource = null,
+                indication = ripple(color = CodeTheme.colors.textMain),
+                onClick = onClick,
+            ),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(
-            imageVector = Icons.Outlined.Search,
+        FlipcashIcon(
+            icon = CentralIcon.magnifyingGlass,
             contentDescription = stringResource(R.string.cd_searchChats),
-            tint = Color.White,
-            modifier = Modifier.size(SearchIconSize),
+            size = SearchIconSize,
+            tint = CodeTheme.colors.textMain,
         )
     }
 }
 
-// The tab glyphs' size, so the search glyph sits level with them.
-private val SearchIconSize = 28.dp
+/** The tab glyphs' size, so the search glyph sits level with them. */
+internal val SearchIconSize = 28.dp
 // Before the pill has been measured; about its height at the default font scale.
 private val SearchButtonFallbackSize = 64.dp

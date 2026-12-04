@@ -4,6 +4,7 @@ package com.flipcash.app.tipping
 import androidx.compose.runtime.LaunchedEffect
 import com.flipcash.app.core.navigation.NavBarShell
 import com.flipcash.app.core.navigation.LocalNavBarShell
+import com.flipcash.app.tipping.internal.components.ChatSelectionBottomBar
 import com.flipcash.app.tipping.internal.components.ChatSelectionTopBar
 import com.flipcash.app.tipping.internal.components.SelectionArchiveAction
 import androidx.activity.compose.BackHandler
@@ -54,16 +55,7 @@ fun ArchivedChatsScreen() {
         topBar = {
             ChatSelectionTopBar(
                 selectionActions = if (state.isSelecting) state.selectionActions else null,
-                archiveAction = SelectionArchiveAction.Unarchive,
                 onClose = viewModel::endSelection,
-                onRead = viewModel::readSelection,
-                onMute = {
-                    viewModel.muteSelection()?.let { (ids, types) ->
-                        navigator.push(AppRoute.Messaging.MuteChats(ids, types))
-                    }
-                },
-                onUnmute = viewModel::unmuteSelection,
-                onArchive = viewModel::unarchiveSelection,
                 label = "archived list bar",
             ) {
                 AppBarWithTitle(
@@ -72,6 +64,20 @@ fun ArchivedChatsScreen() {
                     onBackIconClicked = { navigator.pop() },
                 )
             }
+        },
+        bottomBar = {
+            ChatSelectionBottomBar(
+                selectionActions = if (state.isSelecting) state.selectionActions else null,
+                archiveAction = SelectionArchiveAction.Unarchive,
+                onRead = viewModel::readSelection,
+                onMute = {
+                    viewModel.muteSelection()?.let { (ids, types) ->
+                        navigator.push(AppRoute.Messaging.MuteChats(ids, types))
+                    }
+                },
+                onUnmute = viewModel::unmuteSelection,
+                onArchive = viewModel::unarchiveSelection,
+            )
         },
     )
 }

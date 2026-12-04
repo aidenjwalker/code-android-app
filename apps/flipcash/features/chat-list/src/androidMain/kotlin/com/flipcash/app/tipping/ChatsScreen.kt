@@ -4,6 +4,7 @@ package com.flipcash.app.tipping
 import androidx.compose.runtime.LaunchedEffect
 import androidx.activity.compose.BackHandler
 import com.flipcash.app.tipping.internal.components.ChatListMoreButton
+import com.flipcash.app.tipping.internal.components.ChatSelectionBottomBar
 import com.flipcash.app.tipping.internal.components.ChatSelectionTopBar
 import com.flipcash.app.tipping.internal.components.SelectionArchiveAction
 import com.flipcash.services.models.chat.ChatId
@@ -14,7 +15,6 @@ import androidx.compose.material.icons.outlined.Archive
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Alignment
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.flipcash.analytics.GroupType
@@ -32,16 +32,15 @@ import com.flipcash.core.resources.title_tabChat
 import com.flipcash.core.resources.title_tabGroups
 import com.getcode.navigation.core.LocalCodeNavigator
 import com.getcode.ui.components.AppBarDefaults
-import com.getcode.ui.components.AppBarWithLargeTitle
-import com.getcode.ui.components.AppBarWithTitle
+import com.getcode.ui.components.LargeTitleTopAppBar
+import androidx.compose.material3.TopAppBarScrollBehavior
 import com.getcode.ui.components.toast.LocalFloatingToastHost
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The "Chats" root tab: tip DMs and groups under the standard centred screen title (flush start on
- * Group Money's Groups tab; see [ChatsTitleBar]), with no dismiss affordance (the root nav bar is
- * the chrome). The tip card lives on the "You" tab.
+ * The "Chats" root tab: tip DMs and groups under a collapsing large title (see [ChatsTitleBar]),
+ * with no dismiss affordance (the root nav bar is the chrome). The tip card lives on the "You" tab.
  *
  * Wires [ChatsScreenContent] to the Android view model, the navigator and the root toast host.
  */
@@ -91,12 +90,26 @@ fun ChatsScreen() {
         onToggleRead = { chat -> viewModel.toggleRead(chat.chatId) },
         onStartSelection = viewModel::startSelection,
         onToggleSelection = viewModel::toggleSelection,
-        topBar = {
+        topBar = { titleScroll ->
             // Select mode takes the bar over, as a message selection does in a chat.
             ChatSelectionTopBar(
                 selectionActions = if (state.isSelecting) state.selectionActions else null,
-                archiveAction = SelectionArchiveAction.Archive,
                 onClose = viewModel::endSelection,
+                label = "chat list bar",
+            ) {
+                ChatsTitleBar(
+                    canReadAll = state.canReadAll,
+                    onSelectChats = { viewModel.startSelection() },
+                    onReadAll = viewModel::requestReadAll,
+                    scrollBehavior = titleScroll,
+                )
+            }
+        },
+        // Select mode's actions, in the hidden tab bar's place.
+        bottomBar = {
+            ChatSelectionBottomBar(
+                selectionActions = if (state.isSelecting) state.selectionActions else null,
+                archiveAction = SelectionArchiveAction.Archive,
                 onRead = viewModel::readSelection,
                 onMute = {
                     viewModel.muteSelection()?.let { (ids, types) ->
@@ -105,53 +118,49 @@ fun ChatsScreen() {
                 },
                 onUnmute = viewModel::unmuteSelection,
                 onArchive = { archiveWithUndo(viewModel.archiveSelection()) },
-                label = "chat list bar",
-            ) {
-                ChatsTitleBar(
-                    canReadAll = state.canReadAll,
-                    onSelectChats = { viewModel.startSelection() },
-                    onReadAll = viewModel::requestReadAll,
-                )
-            }
+            )
         },
     )
 }
 
 /**
- * The chat list's title bar outside select mode. The classic shell centres "Chat" between the "…"
- * menu (Select Chats, Read All) and Add. Group Money's Groups tab has no "…": its title sits flush
- * start with Add alone at the end (frame 1-01, node 13729:420), and a long press on a row is the way
- * into select mode.
+ * The chat list's title bar outside select mode: a large title that collapses into the bar as the
+ * list scrolls ([scrollBehavior], from [ChatsScreenContent]), as iOS's Chat title does. The classic
+ * shell's "Chat" carries Add and the overflow (Select Chats, Read All) at the end. Group Money's
+ * Groups tab has Add alone (frame 1-01, node 13729:420): a long press on a row is the way into
+ * select mode there.
  */
 @Composable
 internal fun ChatsTitleBar(
     canReadAll: Boolean,
     onSelectChats: () -> Unit,
     onReadAll: () -> Unit,
+    scrollBehavior: TopAppBarScrollBehavior? = null,
 ) {
     when (LocalNavBarShell.current) {
         // The Money tab draws its title through the same bar, so switching tabs leaves it in place.
-        NavBarShell.GroupMoney -> AppBarWithLargeTitle(
+        NavBarShell.GroupMoney -> LargeTitleTopAppBar(
             title = stringResource(Res.string.title_tabGroups),
-            endContent = { ChatsAddAction() },
+            scrollBehavior = scrollBehavior,
+            titleTestTag = "chat_list_title",
+            actions = { ChatsAddAction() },
         )
-        NavBarShell.Classic -> AppBarWithTitle(
+        NavBarShell.Classic -> LargeTitleTopAppBar(
             title = stringResource(Res.string.title_tabChat),
-            // Centred rather than flush-start: an empty leading slot reserves no width, so a
-            // Start title sits at the inset and reads as off-centre against the Add button.
-            titleAlignment = Alignment.CenterHorizontally,
-            // Node 13201:108 — opposite Add and drawn the same way.
-            leadingContent = {
+            scrollBehavior = scrollBehavior,
+            titleTestTag = "chat_list_title",
+            actions = {
+                // Node 9442:5779 — the only way to start a chat with someone who has never paid
+                // you. A pushed route rather than an in-place screen: this list is a tab home, and
+                // anything drawn inside it would leave the tab bar over the entry screen.
+                ChatsAddAction()
+                // Node 13201:108's "…" menu, as M3's trailing overflow.
                 ChatListMoreButton(
                     canReadAll = canReadAll,
                     onSelectChats = onSelectChats,
                     onReadAll = onReadAll,
                 )
             },
-            // Node 9442:5779 — the only way to start a chat with someone who has never paid
-            // you. A pushed route rather than an in-place screen: this list is a tab home, and
-            // anything drawn inside it would leave the tab bar over the entry screen.
-            endContent = { ChatsAddAction() },
         )
     }
 }
