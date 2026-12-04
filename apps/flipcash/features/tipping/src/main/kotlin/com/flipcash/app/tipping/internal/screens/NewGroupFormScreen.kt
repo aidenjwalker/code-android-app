@@ -68,7 +68,6 @@ import com.getcode.theme.White10
 import com.getcode.theme.White20
 import com.getcode.theme.White50
 import com.getcode.theme.extraSmall
-import com.getcode.theme.rememberDynamicAccent
 import com.getcode.ui.components.AppBarWithTitle
 import com.getcode.ui.theme.CodeCircularProgressIndicator
 import com.getcode.ui.utils.rememberKeyboardController
@@ -231,17 +230,14 @@ internal fun NewGroupFormContent(
 /**
  * The Create capsule in the nav bar — node 10127:118237.
  *
- * Painted with the wallpaper accent, the way the currency creator's bill step paints its Next
- * capsule: both commit a thing the user has just been choosing the look of, and both sit in the nav
- * bar over that preview, so they take the system accent rather than the app's white fill.
- * [rememberDynamicAccent] falls back to the theme's own action colors below API 31.
+ * Painted with the filled primary, as the currency creator's bill step paints its Next capsule.
  *
  * Unlike Next, Create commits over the network, so the capsule reports progress and success in place
  * of its label. The label stays in the layout while that happens — the pill would otherwise shrink
  * to the width of a spinner and jump back.
  *
- * [blue] paints the enabled capsule the theme's blue with a white label instead of the wallpaper
- * accent: Group Money's Create (frame 1-05, node 13729:552) has no preview behind it to match.
+ * [blue] paints the enabled capsule the theme's blue with a white label instead of the filled
+ * primary: Group Money's Create (frame 1-05, node 13729:552) has no preview behind it to match.
  */
 @Composable
 private fun CreateAction(
@@ -251,23 +247,18 @@ private fun CreateAction(
     onClick: () -> Unit,
     blue: Boolean = false,
 ) {
-    val (accent, onAccent) = rememberDynamicAccent(
-        fallbackAccent = CodeTheme.colors.secondary,
-        fallbackOnAccent = CodeTheme.colors.onAction,
-    )
-
     val clickable = enabled && !isLoading && !isSuccess
     // An incomplete draft dims the capsule rather than removing it: it is the only thing on screen
     // that says the form has an end, so it stays visible while it is inert.
     val container = when {
         !enabled -> White10
         blue -> CodeTheme.colors.badgeFocus
-        else -> accent
+        else -> CodeTheme.colors.action
     }
     val content = when {
         !enabled -> White50
         blue -> CodeTheme.colors.onAction
-        else -> onAccent
+        else -> CodeTheme.colors.textAction
     }
 
     Box(
@@ -472,7 +463,7 @@ private fun RequirementSection(
                 } ?: stringResource(R.string.subtitle_groupBalanceRequirement)
             },
             style = CodeTheme.typography.caption.copy(fontSize = 13.sp, lineHeight = 17.sp),
-            color = if (unsatisfied) CodeTheme.colors.errorText else White50,
+            color = if (unsatisfied) CodeTheme.colors.textError else White50,
         )
     }
 }

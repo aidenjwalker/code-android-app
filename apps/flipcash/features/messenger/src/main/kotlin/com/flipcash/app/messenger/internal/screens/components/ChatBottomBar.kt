@@ -325,7 +325,7 @@ internal fun UserControlBottomBar(
                 // its children, so a height read back from the previous frame held the bar one frame
                 // taller whenever it shrank. The scaffold bottom-aligns the bar from that height, so the
                 // composer stepped off its rest position and back as a card above it left.
-                val fadeColor = CodeTheme.colors.background
+                val fadeColor = CodeTheme.colors.backgroundMain
                 Box(
                     modifier = Modifier
                         .matchParentSize()

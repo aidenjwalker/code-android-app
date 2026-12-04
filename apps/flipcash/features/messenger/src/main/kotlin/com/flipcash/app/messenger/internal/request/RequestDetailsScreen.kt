@@ -540,7 +540,7 @@ private fun ActionSheet(
     ModalBottomSheet(
         onDismissRequest = { if (!working) onDismiss() },
         sheetState = sheetState,
-        containerColor = CodeTheme.colors.background,
+        containerColor = CodeTheme.colors.backgroundMain,
     ) {
         Column(
             modifier = Modifier
@@ -586,7 +586,7 @@ internal fun MemberAvatar(member: ChatMember?, modifier: Modifier) {
     if (member != null) {
         ContactAvatar(userProfile = member.userProfile, modifier = modifier.clip(CircleShape))
     } else {
-        Box(modifier.clip(CircleShape).background(CodeTheme.colors.divider))
+        Box(modifier.clip(CircleShape).background(CodeTheme.colors.rowSeparator))
     }
 }
 

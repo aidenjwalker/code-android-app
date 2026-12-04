@@ -362,7 +362,7 @@ internal fun GroupInviteSheet(
     val hazeState = rememberHazeState()
     val listState = rememberLazyListState()
     val density = LocalDensity.current
-    val material = HazeMaterials.ultraThin(containerColor = CodeTheme.colors.background)
+    val material = HazeMaterials.ultraThin(containerColor = CodeTheme.colors.backgroundMain)
     val scrimColor = CodeTheme.colors.surface
     var headerHeight by remember { mutableStateOf(0.dp) }
     var fieldHeight by remember { mutableStateOf(0.dp) }
@@ -847,7 +847,7 @@ private fun RecentChatsHeader() {
             style = CodeTheme.typography.textSmall,
             color = White50,
         )
-        HorizontalDivider(color = CodeTheme.colors.divider)
+        HorizontalDivider(color = CodeTheme.colors.rowSeparator)
     }
 }
 
@@ -909,7 +909,7 @@ private fun RecentChatRow(
                     contentDescription = null,
                 )
             }
-            HorizontalDivider(color = CodeTheme.colors.divider)
+            HorizontalDivider(color = CodeTheme.colors.rowSeparator)
         }
     }
 }

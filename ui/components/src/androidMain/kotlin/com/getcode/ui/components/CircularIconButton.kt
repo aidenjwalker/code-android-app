@@ -49,7 +49,7 @@ fun CircularIconButton(
     // (iOS "liquid glass"), matching the v2 nav pill; `clip` precedes `hazeBlur` so the blur is
     // bounded to the circle. Falls back to the flat translucent fill when no HazeState is supplied.
     val fill = if (hazeState != null) {
-        val backdrop = CodeTheme.colors.background
+        val backdrop = CodeTheme.colors.backgroundMain
         val glassBlurRadius = CodeTheme.dimens.grid.x4
         val glassTint = lerp(backdrop, Color.White, 0.18f)
         // The HazeBlurStyle builder is not a @Composable scope, so theme reads are hoisted above it.
