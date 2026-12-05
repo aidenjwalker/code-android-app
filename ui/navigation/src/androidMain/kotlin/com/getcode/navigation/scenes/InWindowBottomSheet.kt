@@ -93,6 +93,63 @@ fun InWindowBottomSheet(
     gesturesEnabled: Boolean = true,
     content: @Composable () -> Unit,
 ) {
+    InWindowSheet(
+        state = state,
+        onDismissRequest = onDismissRequest,
+        modifier = modifier,
+        dismissOnScrimTap = dismissOnScrimTap,
+        gesturesEnabled = gesturesEnabled,
+        sheetModifier = Modifier
+            .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
+            .background(containerColor),
+    ) { _ ->
+        Box(with(state.wrapContent) { Modifier.fillMaxWidth().content() }) {
+            content()
+        }
+    }
+}
+
+/**
+ * [InWindowBottomSheet] for a tray: [content] is the card (`ui/components`'s `Tray` or `TrayStack`),
+ * floating on a sheet with no surface of its own, as a route marked
+ * [com.getcode.navigation.TraySheet] draws (see [TraySheetLayer]). A tap beside the card closes it
+ * as the scrim does.
+ */
+@Composable
+fun InWindowTraySheet(
+    state: InWindowSheetState,
+    onDismissRequest: () -> Unit,
+    modifier: Modifier = Modifier,
+    dismissOnScrimTap: Boolean = true,
+    gesturesEnabled: Boolean = true,
+    content: @Composable () -> Unit,
+) {
+    InWindowSheet(
+        state = state,
+        onDismissRequest = onDismissRequest,
+        modifier = modifier,
+        dismissOnScrimTap = dismissOnScrimTap,
+        gesturesEnabled = gesturesEnabled,
+        sheetModifier = Modifier,
+    ) { requestClose ->
+        TraySheetLayer(
+            wrapContent = state.wrapContent,
+            onTapOutside = if (dismissOnScrimTap) requestClose else null,
+            content = content,
+        )
+    }
+}
+
+@Composable
+private fun InWindowSheet(
+    state: InWindowSheetState,
+    onDismissRequest: () -> Unit,
+    modifier: Modifier,
+    dismissOnScrimTap: Boolean,
+    gesturesEnabled: Boolean,
+    sheetModifier: Modifier,
+    content: @Composable (requestClose: () -> Unit) -> Unit,
+) {
     val sheet = state.sheet
     val scope = rememberCoroutineScope()
     val currentOnDismiss by rememberUpdatedState(onDismissRequest)
@@ -135,15 +192,8 @@ fun InWindowBottomSheet(
             modifier = Modifier.fillMaxSize(),
             enabled = gesturesEnabled && !state.isLocked(),
         ) {
-            Sheet(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
-                    .background(containerColor),
-            ) {
-                Box(with(state.wrapContent) { Modifier.fillMaxWidth().content() }) {
-                    content()
-                }
+            Sheet(modifier = Modifier.fillMaxWidth().then(sheetModifier)) {
+                content(requestClose)
             }
         }
     }

@@ -153,17 +153,20 @@ internal class ModalBottomSheetScene<T : Any> constructor(
 
             var allowDismiss by rememberSaveable { mutableStateOf(!isNonDismissable && !navigator.sheetDragDisabled) }
 
-            val isWrapContent =
-                metadata[NavMetadataKeys.IsWrapContentSheet.key] as? Boolean ?: false
+            // A tray hugs its card, as a wrap-content sheet does, and wins over half and fullscreen:
+            // the card is the surface, so the sheet draws none (see [TraySheetLayer]).
+            val isTray = metadata[NavMetadataKeys.IsTraySheet.key] as? Boolean ?: false
+            val isWrapContent = isTray ||
+                    metadata[NavMetadataKeys.IsWrapContentSheet.key] as? Boolean ?: false
 
             // A half sheet gains an extra resting detent and opens there; a fullscreen sheet takes
             // the whole container; a wrap-content sheet rests at its own content height; every other
             // sheet keeps the two-detent (hidden/expanded) behaviour. Half wins the overlap: those
             // sheets are sized by the fraction, and wrap-content only strips their `fillMaxHeight()`
             // further down.
-            val isHalfSheet = metadata[NavMetadataKeys.IsHalfSheet.key] as? Boolean ?: false
-            val isFullscreen =
-                metadata[NavMetadataKeys.IsFullscreenSheet.key] as? Boolean ?: false
+            val isHalfSheet = !isTray && metadata[NavMetadataKeys.IsHalfSheet.key] as? Boolean ?: false
+            val isFullscreen = !isTray &&
+                    metadata[NavMetadataKeys.IsFullscreenSheet.key] as? Boolean ?: false
             // Sized from the content's recorded height, never from the sheet's own measure;
             // see [WrapContentDetent].
             val wrapContent = rememberWrapContentDetent()
@@ -363,53 +366,70 @@ internal class ModalBottomSheetScene<T : Any> constructor(
                                 // Rounded corners read as a card lifted over the screen behind it.
                                 // A fullscreen sheet has no screen behind it to be lifted over, and
                                 // the curves would only carve two notches out of the display's own
-                                // square corners.
+                                // square corners. A tray's card is its own surface.
                                 .then(
-                                    if (isFullscreen) {
-                                        Modifier
-                                    } else {
-                                        Modifier.clip(
+                                    when {
+                                        isTray || isFullscreen -> Modifier
+                                        else -> Modifier.clip(
                                             RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
                                         )
                                     }
                                 )
-                                .background(CodeTheme.colors.surface),
+                                .then(
+                                    if (isTray) Modifier else Modifier.background(CodeTheme.colors.surface)
+                                ),
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .then(
-                                        if (!isWrapContent) {
-                                            Modifier.fillMaxHeight()
-                                        } else if (!isHalfSheet) {
-                                            with(wrapContent) { Modifier.content() }
-                                        } else Modifier
-                                    )
-                                    // Every other sheet rests below the status bar and so never had
-                                    // to think about it. This one reaches it: the surface is drawn
-                                    // behind the bar (no scrim sliver at the top) and the content is
-                                    // inset past it, the way a full-screen route's own app bar
-                                    // insets itself.
-                                    .then(
-                                        if (isFullscreen) {
-                                            Modifier.statusBarsPadding()
-                                        } else Modifier
-                                    ),
-                            ) {
-                                SharedTransitionLayout {
+                            if (isTray) {
+                                TraySheetLayer(
+                                    wrapContent = wrapContent,
+                                    onTapOutside = if (effectiveProperties.dismissOnClickOutside) {
+                                        { dismiss(true) }
+                                    } else null,
+                                ) {
                                     CompositionLocalProvider(
                                         LocalBottomSheetDismissDispatcher provides { dismiss(true) },
                                         LocalSheetNavigator provides navigator,
-                                        LocalSharedTransitionScope provides this,
                                     ) {
                                         entry.Content()
                                     }
-                                    // Only surface the shared scrim inside the sheet when it has
-                                    // CONTENT to show over it. A plain bill dim must not be redrawn
-                                    // here — it would double-dim the sheet and its tap-to-dismiss
-                                    // would close the bill from on top of the sheet.
-                                    if (!isWrapContent && scrim.overlayContent != null) {
-                                        ScrimOverlay(scrim)
+                                }
+                            } else {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .then(
+                                            if (!isWrapContent) {
+                                                Modifier.fillMaxHeight()
+                                            } else if (!isHalfSheet) {
+                                                with(wrapContent) { Modifier.content() }
+                                            } else Modifier
+                                        )
+                                        // Every other sheet rests below the status bar and so never had
+                                        // to think about it. This one reaches it: the surface is drawn
+                                        // behind the bar (no scrim sliver at the top) and the content is
+                                        // inset past it, the way a full-screen route's own app bar
+                                        // insets itself.
+                                        .then(
+                                            if (isFullscreen) {
+                                                Modifier.statusBarsPadding()
+                                            } else Modifier
+                                        ),
+                                ) {
+                                    SharedTransitionLayout {
+                                        CompositionLocalProvider(
+                                            LocalBottomSheetDismissDispatcher provides { dismiss(true) },
+                                            LocalSheetNavigator provides navigator,
+                                            LocalSharedTransitionScope provides this,
+                                        ) {
+                                            entry.Content()
+                                        }
+                                        // Only surface the shared scrim inside the sheet when it has
+                                        // CONTENT to show over it. A plain bill dim must not be redrawn
+                                        // here — it would double-dim the sheet and its tap-to-dismiss
+                                        // would close the bill from on top of the sheet.
+                                        if (!isWrapContent && scrim.overlayContent != null) {
+                                            ScrimOverlay(scrim)
+                                        }
                                     }
                                 }
                             }
