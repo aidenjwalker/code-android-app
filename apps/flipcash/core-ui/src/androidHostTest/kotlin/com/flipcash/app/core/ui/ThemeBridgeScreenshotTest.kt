@@ -33,8 +33,7 @@ import com.flipcash.app.theme.internal.FlipcashLightColors
 import com.getcode.theme.CodeTheme
 import com.getcode.theme.ColorScheme
 import com.getcode.theme.White10
-import com.getcode.ui.theme.ButtonState
-import com.getcode.ui.theme.CodeButton
+import com.getcode.ui.components.button.FlipcashButton
 import com.getcode.ui.theme.CodeSegmentedControl
 import com.getcode.ui.theme.CodeToggleSwitch
 import org.junit.Assert.assertTrue
@@ -63,10 +62,10 @@ class ThemeBridgeScreenshotTest {
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 
     @Test
-    fun codeButtonLabelShowsOnItsFill_dark() = codeButtonLabelShowsOnItsFill(dark = true)
+    fun buttonLabelShowsOnItsFill_dark() = buttonLabelShowsOnItsFill(dark = true)
 
     @Test
-    fun codeButtonLabelShowsOnItsFill_light() = codeButtonLabelShowsOnItsFill(dark = false)
+    fun buttonLabelShowsOnItsFill_light() = buttonLabelShowsOnItsFill(dark = false)
 
     @Test
     fun dropdownMenuTakesSurfaceContainer_dark() = dropdownMenuTakesSurfaceContainer(dark = true)
@@ -92,19 +91,21 @@ class ThemeBridgeScreenshotTest {
     @Test
     fun segmentedControlLabelShowsOnItsSegment_light() = segmentedControlLabelShowsOnItsSegment(dark = false)
 
-    /** CodeButton provides only M2's content colour unless it also sets M3's; M3 Text reads M3's. */
-    private fun codeButtonLabelShowsOnItsFill(dark: Boolean) {
-        val pixels = capture(dark, "code_button") {
-            CodeButton(
-                modifier = Modifier.width(240.dp).height(48.dp).testTag(TAG),
+    /**
+     * An M3 Text in a FlipcashButton's content slot reads the label colour the button provides. The
+     * filled capsule takes `action`: white in dark, black in light.
+     */
+    private fun buttonLabelShowsOnItsFill(dark: Boolean) {
+        val pixels = capture(dark, "flipcash_button") {
+            FlipcashButton(
+                modifier = Modifier.width(240.dp).testTag(TAG),
                 onClick = {},
-                buttonState = ButtonState.Filled,
             ) {
                 Text(text = "Share")
             }
         }
         val fill = pixels[pixels.width / 8, pixels.height / 2]
-        assertNear("button fill", Color.White, fill)
+        assertNear("button fill", scheme(dark).action, fill)
         assertLabelShows("button label", pixels, fill)
     }
 

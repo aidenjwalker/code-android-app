@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
@@ -56,8 +57,8 @@ import com.getcode.navigation.core.LocalCodeNavigator
 import com.getcode.theme.CodeTheme
 import com.getcode.ui.components.AppBarWithTitle
 import com.getcode.ui.components.CircularIconButton
-import com.getcode.ui.theme.ButtonState
-import com.getcode.ui.theme.CodeButton
+import com.getcode.ui.components.button.FlipcashButton
+import com.getcode.ui.components.button.FlipcashButtonStyle
 import com.getcode.ui.theme.CodeScaffold
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
@@ -175,9 +176,10 @@ private fun InviteNotice(title: String, body: String, onBack: () -> Unit) {
                     color = CodeTheme.colors.textSecondary,
                     textAlign = TextAlign.Center,
                 )
-                CodeButton(
-                    modifier = Modifier.padding(top = CodeTheme.dimens.grid.x2),
-                    buttonState = ButtonState.Subtle,
+                // A lone secondary stays subtle, full width as on iOS.
+                FlipcashButton(
+                    modifier = Modifier.fillMaxWidth().padding(top = CodeTheme.dimens.grid.x2),
+                    style = FlipcashButtonStyle.Subtle,
                     text = stringResource(R.string.action_ok),
                     onClick = onBack,
                 )

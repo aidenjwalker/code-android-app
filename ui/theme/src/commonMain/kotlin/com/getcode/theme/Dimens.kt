@@ -9,6 +9,39 @@ import com.getcode.utils.BuildFlags
 
 val topBarHeight = 56.dp
 
+/**
+ * The capsule buttons' metrics, from the shared tokens' `metrics.button`. Fixed dp, not scaled with
+ * the window size class.
+ */
+object ButtonMetrics {
+    /** A full-width button's height: M3's, where iOS draws 54. */
+    val Height: Dp = 56.dp
+
+    /** A compact button's height: M3's, where iOS draws 44. */
+    val CompactHeight: Dp = 40.dp
+
+    /** A text link's full-width tap box: M3's minimum touch target, where iOS draws 44. */
+    val TextLinkHeight: Dp = 48.dp
+
+    /**
+     * An inline pill's height in a row: M3's chip height, where iOS's `JoinRequestCapsuleStyle`
+     * draws 30. Not a shared token: iOS keeps that style in its screen.
+     */
+    val PillHeight: Dp = 32.dp
+
+    /** An inline pill's label inset from its round ends, as iOS's `JoinRequestCapsuleStyle`. */
+    val PillInset: Dp = 14.dp
+
+    /** Between two buttons that sit together, stacked or side by side. */
+    val Gap: Dp = 12.dp
+
+    /** A label's inset from the round ends, and a screen's button inset. */
+    val HorizontalInset: Dp = 20.dp
+
+    /** How far a one-line label shrinks before it ellipsizes. */
+    const val MinimumScaleFactor: Float = 0.8f
+}
+
 internal val LocalDimens = staticCompositionLocalOf<Dimensions> {
     error("No Dimensions provided")
 }
